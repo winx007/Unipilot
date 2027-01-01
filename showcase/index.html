@@ -34,6 +34,18 @@
     @media(max-width:390px){.module-grid{grid-template-columns:1fr}.module{min-height:176px}.module h3{margin-top:17px}.metric{padding-inline:7px}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
   </style>
+  <style>
+    @keyframes hud-scan{0%{transform:translateY(-125%);opacity:0}12%{opacity:.65}86%{opacity:.45}100%{transform:translateY(440%);opacity:0}}
+    @keyframes signal-pulse{0%,100%{opacity:.62;box-shadow:0 0 5px var(--cyan)}50%{opacity:1;box-shadow:0 0 13px var(--cyan)}}
+    @keyframes preview-arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes edge-glow{0%,100%{box-shadow:inset 0 0 28px #006eaa12,0 0 34px #00cce906}50%{box-shadow:inset 0 0 32px #006eaa1c,0 0 54px #00cce914}}
+    .console{overflow:hidden;animation:edge-glow 5s ease-in-out infinite}
+    .console:after{content:"";position:absolute;z-index:0;left:0;right:0;top:0;height:25%;background:linear-gradient(transparent,#00eaff0c,transparent);pointer-events:none;animation:hud-scan 8s linear infinite}
+    .console>*{position:relative;z-index:1}.status:before{animation:signal-pulse 2s ease-in-out infinite}
+    .preview-card{animation:preview-arrive .55s both}.preview-card:nth-child(2){animation-delay:.1s}.preview-card:nth-child(3){animation-delay:.2s}.preview-card:nth-child(4){animation-delay:.3s}
+    .module{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}.module:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 8px 25px color-mix(in srgb,var(--accent) 12%,transparent)}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  </style>
 </head>
 <body>
   <header class="shell topbar">

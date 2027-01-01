@@ -41,6 +41,7 @@ university rag/pafiast_documents/**
 !university rag/pafiast_documents/README.md
 
 # Machine-specific and temporary files
+.codex-ppt-build/
 .vscode/
 **/.vscode/
 run.txt

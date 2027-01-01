@@ -4,6 +4,8 @@ UniPilot is a local-first student workspace that brings academic prediction, cam
 
 **Project showcase:** [unipilot-showcase.vercel.app](https://unipilot-showcase.vercel.app)
 
+**Project presentation:** [UniPilot_Project_Overview.pptx](presentation/UniPilot_Project_Overview.pptx)
+
 ## Modules
 
 - **GPA Predictor** — estimates GPA with the TabPFN hosted prediction API.
