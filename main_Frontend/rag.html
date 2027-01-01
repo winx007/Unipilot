@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>University RAG</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="rag-page">
+  <div class="container">
+    <nav id="main-nav"></nav>
+    <h1>University RAG (PAF-IAST)</h1>
+
+    <div class="card">
+      <div class="row">
+        <div style="flex: 1;">
+          <label for="queryInput">Question</label>
+          <input id="queryInput" type="text" placeholder="Ask about PAF-IAST policies, fees, or schedules..." />
+        </div>
+        <div style="align-self: flex-end;">
+          <button id="askBtn" onclick="askRag()">Ask</button>
+        </div>
+      </div>
+
+      <div id="ragAnswer" class="result-box">Ask a question to query the university knowledge base.</div>
+      <div id="ragSources" style="margin-top: 12px;"></div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    renderNav("rag.html");
+    async function askRag() {
+      const btn = document.getElementById("askBtn");
+      const ansBox = document.getElementById("ragAnswer");
+      const srcBox = document.getElementById("ragSources");
+      const query = document.getElementById("queryInput").value.trim();
+
+      if (!query) { ansBox.textContent = "Enter a question first."; return; }
+      btn.disabled = true;
+      ansBox.textContent = "Searching & generating answer...";
+      srcBox.innerHTML = "";
+      try {
+        const res = await apiJson("/api/rag/ask", {
+          method: "POST",
+          body: JSON.stringify({ query }),
+        });
+        ansBox.textContent = res.answer || "No answer available.";
+        if (res.chunks && res.chunks.length) {
+          srcBox.innerHTML = "<h4>Retrieved Sources</h4>" + res.chunks.map(c =>
+            `<div class="list-item"><div><strong>${escapeHtml(c.filename)}</strong> (p.${escapeHtml(c.pages)})<br><span class="muted">${escapeHtml(c.text)}</span></div></div>`
+          ).join("");
+        }
+      } catch (err) {
+        ansBox.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

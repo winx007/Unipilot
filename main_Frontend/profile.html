@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile | UniPilot</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="profile-page">
+  <div class="container">
+    <div class="app-header"><nav id="main-nav"></nav></div>
+    <h1>Profile</h1>
+    <section class="card profile-card">
+      <h2>Personal details</h2>
+      <div class="profile-edit-row">
+        <div id="profileAvatar" class="profile-avatar" aria-label="Profile image"></div>
+        <div class="profile-fields">
+          <label for="profName">Name</label>
+          <input id="profName" autocomplete="name" />
+          <div class="row profile-actions">
+            <button onclick="saveProfileName()">Save name</button>
+            <label class="file-button secondary" for="profileImageInput">Change photo</label>
+            <input id="profileImageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="openProfileCrop()" />
+            <button class="secondary" onclick="removeProfileImage()">Remove photo</button>
+          </div>
+        </div>
+      </div>
+      <div id="profileMessage" class="muted" aria-live="polite"></div>
+    </section>
+  </div>
+  <div id="profileCropModal" class="crop-modal" hidden>
+    <section class="crop-dialog" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+      <div class="row crop-heading"><h2 id="cropTitle">Adjust profile photo</h2><button class="secondary" type="button" onclick="closeProfileCrop()">Close</button></div>
+      <p class="muted">Drag the image to position it, then adjust the zoom.</p>
+      <canvas id="profileCropCanvas" width="320" height="320" aria-label="Profile photo crop area"></canvas>
+      <label for="profileCropZoom">Zoom</label>
+      <input id="profileCropZoom" type="range" min="1" max="3" step="0.01" value="1" oninput="drawProfileCrop()" />
+      <div class="row crop-actions"><button class="secondary" type="button" onclick="closeProfileCrop()">Cancel</button><button id="applyProfileCropButton" type="button" onclick="applyProfileCrop()">Use this photo</button></div>
+    </section>
+  </div>
+  <script src="shared.js"></script>
+  <script src="profile.js"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Well-Being & Stress Predictor</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="wellbeing-page">
+  <div class="container">
+    <nav id="main-nav"></nav>
+    <h1>Well-Being &amp; Stress Predictor</h1>
+
+    <div class="card">
+      <form id="wbForm">
+        <div class="grid">
+          <div><label for="Age">Age</label><input required type="number" name="Age" id="Age" value="21" /></div>
+          <div><label for="Gender">Gender</label><select name="Gender" id="Gender"><option>Male</option><option>Female</option></select></div>
+          <div><label for="Study_Hours">Study Hours</label><input required type="number" step="0.5" name="Study_Hours" id="Study_Hours" value="12" /></div>
+          <div><label for="Class_Attendance">Class Attendance (%)</label><input required type="number" step="1" name="Class_Attendance" id="Class_Attendance" value="80" /></div>
+          <div><label for="Tuition">Tuition</label><select name="Tuition" id="Tuition"><option>No</option><option>Yes</option></select></div>
+          <div><label for="Exam_Frequency">Exam Frequency</label><input required type="number" name="Exam_Frequency" id="Exam_Frequency" value="5" /></div>
+          <div><label for="Assignment_Load">Assignment Load</label><input required type="number" name="Assignment_Load" id="Assignment_Load" value="4" /></div>
+          <div><label for="Sleep_Hours">Sleep Hours</label><input required type="number" step="0.5" name="Sleep_Hours" id="Sleep_Hours" value="6" /></div>
+          <div><label for="Physical_Exercise">Physical Exercise</label><select name="Physical_Exercise" id="Physical_Exercise"><option>Yes</option><option>No</option></select></div>
+          <div><label for="Social_Media_Use">Social Media Use (hrs)</label><input required type="number" step="0.5" name="Social_Media_Use" id="Social_Media_Use" value="4" /></div>
+          <div><label for="Screen_Time">Screen Time (hrs)</label><input required type="number" step="0.5" name="Screen_Time" id="Screen_Time" value="7" /></div>
+          <div><label for="Family_Income_Level">Family Income Level</label><select name="Family_Income_Level" id="Family_Income_Level"><option>Medium</option><option>Low</option><option>High</option></select></div>
+          <div><label for="Peer_Pressure">Peer Pressure (0-10)</label><input required type="number" name="Peer_Pressure" id="Peer_Pressure" value="5" min="0" max="10" /></div>
+          <div><label for="Family_Support">Family Support (0-10)</label><input required type="number" name="Family_Support" id="Family_Support" value="4" min="0" max="10" /></div>
+          <div><label for="Anxiety_Level">Anxiety Level (0-10)</label><input required type="number" name="Anxiety_Level" id="Anxiety_Level" value="5" min="0" max="10" /></div>
+          <div><label for="University_Type">University Type</label><select name="University_Type" id="University_Type"><option>National University</option><option>Private University</option><option>Public University</option></select></div>
+        </div>
+        <div class="row prediction-actions">
+          <button type="submit" id="submitBtn">Predict Stress Score</button>
+          <div id="wbResult" class="result-box" role="status">Submit the form to predict stress level.</div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    renderNav("wellbeing.html");
+    const strFields = new Set(["Gender", "Tuition", "Physical_Exercise", "Family_Income_Level", "University_Type"]);
+    document.getElementById("wbForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const box = document.getElementById("wbResult");
+      btn.disabled = true;
+      box.textContent = "Predicting...";
+      try {
+        const fd = new FormData(e.target);
+        const payload = {};
+        for (const [k, v] of fd.entries()) {
+          payload[k] = strFields.has(k) ? v : Number(v);
+        }
+        const res = await apiJson("/api/ml/wellbeing/predict", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        box.textContent = `Stress level   ${res.stress_level}  ·  Score   ${res.predicted_stress_score}`;
+      if (res.model_name) box.textContent += "\nModel: " + res.model_name;
+      } catch (err) {
+        box.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

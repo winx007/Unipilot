@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">
+  <defs>
+    <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="1" fill="#16171a" opacity=".32"/>
+    </pattern>
+    <pattern id="slashes" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+      <path stroke="#101114" stroke-width="5" d="M0 0V9"/>
+    </pattern>
+  </defs>
+  <rect x="24" y="14" width="432" height="272" fill="url(#grid)"/>
+  <g fill="none" stroke="#101114" stroke-width="2">
+    <path d="M40 60V31h30m340 0h30v29M40 240v29h30m340 0h30v-29"/>
+    <circle cx="259" cy="146" r="126" stroke-dasharray="2 7"/>
+    <circle cx="259" cy="146" r="111"/>
+    <path d="M259 7v31m0 218v37M116 146h32m222 0h33"/>
+  </g>
+  <circle cx="259" cy="146" r="96" fill="#ff367c"/>
+  <g transform="translate(254 148) rotate(-23)">
+    <path fill="#45ecf1" stroke="#111" stroke-width="3" d="M-192 -12H-60V12H-192l17 -12z"/>
+    <path fill="url(#slashes)" d="M-173 -32h86v12h-86zM-173 20h86v12h-86z"/>
+    <path fill="#101114" stroke="#fff314" stroke-width="4" d="M182 0L49 -27l-103 -91h-32l42 89 -46 7 -41 -37h-18l18 59 -18 59h18l41 -37 46 7 -42 89h32l103 -91z"/>
+    <path fill="#53f5ff" d="M119 0L51 -11 26 0l25 11zM-54 -92l73 62 -29 -4zM-54 92l73 -62 -29 4z"/>
+    <path stroke="#fff314" stroke-width="3" fill="none" d="M-113 0H9l23 -13h19M9 0l23 13h19M-75 -10h49m-49 20h49"/>
+    <path fill="#ff3877" d="M-121 -39l21 18h-14zM-121 39l21 -18h-14z"/>
+  </g>
+  <path fill="url(#slashes)" d="M60 38h70v13H60zM366 248h56v13h-56z"/>
+  <path stroke="#101114" stroke-width="4" d="M72 212h24m-12 -12v24m296 -170h20m-10 -10v20"/>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .lock { transform-origin: 259px 146px; animation: acquire 1.3s ease-out both; }
+      @keyframes acquire {
+        from { transform:translate(-45px,18px) scale(1.25); opacity:.25 }
+        65% { transform:translate(3px,-2px) scale(.97); opacity:1 }
+        to { transform:translate(0,0) scale(1); opacity:1 }
+      }
+    }
+  </style>
+  <g fill="none" stroke="#40faff" stroke-width="4">
+    <path d="M22 60V16h48m340 0h48v44M22 240v44h48m340 0h48v-44"/>
+    <g class="lock">
+      <circle cx="259" cy="146" r="113" stroke-width="2" stroke-dasharray="14 6"/>
+      <path d="M159 82V49h34m132 0h34v33m0 128v33h-34m-132 0h-34v-33"/>
+      <path stroke="#fff314" d="M259 16v34m0 192v34M129 146h33m194 0h33"/>
+      <circle cx="259" cy="146" r="22" stroke="white" stroke-width="2"/>
+      <path stroke="white" stroke-width="2" d="M225 146h24m20 0h24m-34-34v24m0 20v24"/>
+    </g>
+  </g>
+</svg>

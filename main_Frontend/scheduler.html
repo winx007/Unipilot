@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Study Scheduler</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="scheduler-page">
+  <div class="container">
+    <div class="app-header">
+      <nav id="main-nav"></nav>
+    </div>
+    <h1>AI Study Scheduler</h1>
+
+    <div class="tab-bar">
+      <button class="secondary" onclick="showTab('overview')">Overview</button>
+      <button class="secondary" onclick="showTab('preferences')">Preferences</button>
+      <button class="secondary" onclick="showTab('onboarding')">Subjects &amp; exams</button>
+      <button class="secondary" onclick="showTab('schedule')">Schedule</button>
+      <button class="secondary" onclick="showTab('tasks')">Tasks</button>
+    </div>
+
+    <div id="tab-overview" class="tab-panel active card">
+      <div class="row overview-heading">
+        <div><h3>Study Overview</h3><p class="muted">Your progress, today’s sessions, and the next deadlines.</p></div>
+        <button id="overviewRefresh" class="secondary" onclick="loadOverview()">Refresh overview</button>
+      </div>
+      <div id="overviewBox" aria-live="polite"><p class="muted">Loading your study overview…</p></div>
+    </div>
+
+    <div id="tab-onboarding" class="tab-panel card">
+      <section class="profile-card">
+      <h3>Add Subject / Exam</h3>
+      <div class="grid">
+        <div><label>Subject Name</label><input id="subjName" placeholder="Machine Learning" /></div>
+        <div><label>Type</label><select id="subjType"><option>exam</option><option>quiz</option><option>assignment</option><option>project</option></select></div>
+        <div><label>Deadline</label><input id="subjDeadline" type="date" /></div>
+        <div><label>Priority (1-5)</label><input id="subjPrio" type="number" value="4" min="1" max="5" /></div>
+        <div><label>Difficulty (1-5)</label><input id="subjDiff" type="number" value="3" min="1" max="5" /></div>
+        <div><label>Confidence (1-5)</label><input id="subjConf" type="number" value="3" min="1" max="5" /></div>
+      </div>
+      <div style="margin-top:10px;"><button onclick="addSubject()">Add Subject</button></div>
+      <div id="subjectsList" style="margin-top:14px;"></div>
+      </section>
+    </div>
+
+    <div id="tab-preferences" class="tab-panel card">
+      <section class="profile-card">
+        <h3>Study preferences</h3>
+        <div class="grid">
+          <div><label>Session (min)</label><input id="profSess" type="number" /></div>
+          <div><label>Break (min)</label><input id="profBreak" type="number" /></div>
+          <div><label>Weekday Hrs</label><input id="profWkday" type="number" step="0.5" /></div>
+          <div><label>Weekend Hrs</label><input id="profWkend" type="number" step="0.5" /></div>
+        </div>
+        <h4 class="availability-heading">Weekly free time</h4>
+        <p class="muted">Add each time block when you can study. The scheduler will use separate blocks for classes, campus gaps, and time at home.</p>
+        <div id="availabilityEditor" class="availability-editor"></div>
+        <div style="margin-top:10px;"><button onclick="saveProfile()">Save preferences</button></div>
+        <div id="preferencesMessage" class="muted" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div id="tab-schedule" class="tab-panel card">
+      <h3>Study Schedule</h3>
+      <div class="row">
+        <button id="generateScheduleButton" onclick="generateSchedule()">Generate Schedule</button>
+      </div>
+      <div id="scheduleMessage" class="result-box" style="display:none;"></div>
+      <div id="scheduleList" style="margin-top:14px;"></div>
+    </div>
+
+    <div id="tab-tasks" class="tab-panel card">
+      <h3>Task Manager</h3>
+      <div class="grid">
+        <div><label>Title</label><input id="taskTitle" placeholder="Chapter 4 Practice" /></div>
+        <div><label for="taskSubject">Link to assessment (optional)</label><select id="taskSubject"><option value="">No assessment</option></select></div>
+        <div><label>Deadline</label><input id="taskDeadline" type="date" /></div>
+        <div><label>Minutes</label><input id="taskMins" type="number" value="120" /></div>
+      </div>
+      <div style="margin-top:8px;">
+        <label>Subtasks (one per line)</label>
+        <textarea id="taskSubs" rows="3">Read notes&#10;Solve problems&#10;Review</textarea>
+      </div>
+      <div style="margin-top:8px;"><button id="createTaskButton" onclick="createTask()">Create Task</button></div>
+      <div id="tasksList" style="margin-top:14px;"></div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    function escapeSchedulerHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+    window.escapeHtml = escapeSchedulerHtml;
+    renderNav("scheduler.html");
+    const tabButtons = document.querySelectorAll(".tab-bar button");
+    tabButtons[0].setAttribute("aria-pressed", "true");
+    function showTab(name) {
+      tabButtons.forEach(button => button.setAttribute("aria-pressed", String(button.getAttribute("onclick").includes("'" + name + "'"))));
+      document.querySelectorAll(".tab-panel").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+    }
+
+    const AVAILABILITY_GROUPS = [
+      { label: "Monday", days: ["Monday"] },
+      { label: "Tuesday", days: ["Tuesday"] },
+      { label: "Wednesday", days: ["Wednesday"] },
+      { label: "Thursday", days: ["Thursday"] },
+      { label: "Friday", days: ["Friday"] },
+      { label: "Weekend (Saturday & Sunday)", days: ["Saturday", "Sunday"] },
+    ];
+
+    function renderAvailabilityEditor(weeklyAvailability = {}) {
+      const editor = document.getElementById("availabilityEditor");
+      editor.innerHTML = AVAILABILITY_GROUPS.map((group) => {
+        const windows = weeklyAvailability[group.days[0]] || [];
+        const rows = windows.map((window) => availabilityWindowMarkup(window.start, window.end)).join("");
+        return '<section class="availability-day" data-availability-day="' + group.label + '">' +
+          '<div class="availability-day-heading"><h4>' + group.label + '</h4>' +
+          '<button type="button" class="secondary availability-add" onclick="addAvailabilityWindow(\'' + group.label + '\')">+ Add time</button></div>' +
+          '<div class="availability-windows">' + rows + '</div></section>';
+      }).join("");
+    }
+
+    function availabilityWindowMarkup(start = "", end = "") {
+      return '<div class="availability-window">' +
+        '<label>From<input type="time" value="' + escapeSchedulerHtml(start) + '" aria-label="Available from" required></label>' +
+        '<label>Until<input type="time" value="' + escapeSchedulerHtml(end) + '" aria-label="Available until" required></label>' +
+        '<button type="button" class="danger availability-remove" onclick="this.closest(\'.availability-window\').remove()" aria-label="Remove time block">Remove</button>' +
+        '</div>';
+    }
+
+    function addAvailabilityWindow(label) {
+      const day = Array.from(document.querySelectorAll(".availability-day")).find((item) => item.dataset.availabilityDay === label);
+      if (day) day.querySelector(".availability-windows").insertAdjacentHTML("beforeend", availabilityWindowMarkup());
+    }
+
+    function readWeeklyAvailability() {
+      const weekly = {};
+      for (const group of AVAILABILITY_GROUPS) {
+        const windows = [];
+        const rows = document.querySelector('[data-availability-day="' + group.label + '"]').querySelectorAll(".availability-window");
+        for (const row of rows) {
+          const inputs = row.querySelectorAll('input[type="time"]');
+          const start = inputs[0].value;
+          const end = inputs[1].value;
+          if (!start || !end) throw new Error(group.label + ": enter both the start and end time.");
+          if (start >= end) throw new Error(group.label + ": each end time must be later than its start time.");
+          windows.push({ start, end });
+        }
+        for (const day of group.days) weekly[day] = windows.map((window) => ({ ...window }));
+      }
+      return weekly;
+    }
+
+    async function loadOverview() {
+      const box = document.getElementById("overviewBox");
+      const button = document.getElementById("overviewRefresh");
+      button.disabled = true;
+      box.innerHTML = '<p class="muted">Loading your study overview…</p>';
+      try {
+        const data = await apiJson("/api/scheduler/overview");
+        const sessions = data.today_sessions || [];
+        const deadlines = data.upcoming_deadlines || [];
+        const pct = Math.max(0, Math.min(100, Number(data.overall_progress_pct) || 0));
+        const dueLabel = (value) => {
+          if (!value) return "No deadline";
+          const parsed = new Date(`${value}T00:00:00`);
+          return Number.isNaN(parsed.valueOf()) ? value : parsed.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+        };
+        box.innerHTML = `
+          <div class="overview-welcome">Welcome back, ${escapeSchedulerHtml(data.student?.name && data.student.name !== "Student" ? data.student.name : (sessionStorage.getItem("unipilot_username") || "Student"))}</div>
+          <div class="overview-stats">
+            <section class="overview-stat"><span class="overview-stat-label">Task progress</span><strong class="overview-stat-value">${pct}%</strong><div class="progress-track"><span style="width:${pct}%"></span></div><small>${Number(data.tasks_completed) || 0} of ${Number(data.tasks_total) || 0} tasks complete</small></section>
+            <section class="overview-stat"><span class="overview-stat-label">Study time available</span><strong class="overview-stat-value">${Number(data.available_7d_hours) || 0} hrs</strong><small>Across the next 7 days</small></section>
+          </div>
+          <div class="overview-columns">
+            <section class="overview-section"><h4>Today’s sessions</h4>${sessions.length ? sessions.map((session) => `<div class="overview-row"><div><strong>${escapeSchedulerHtml(session.title)}</strong><div class="muted">${escapeSchedulerHtml(session.start_time)}–${escapeSchedulerHtml(session.end_time)}</div></div><span class="status-pill">${escapeSchedulerHtml(session.status)}</span></div>`).join("") : '<p class="muted">No study sessions planned for today.</p>'}</section>
+            <section class="overview-section"><h4>Upcoming deadlines</h4>${deadlines.length ? deadlines.map((subject) => `<div class="overview-row"><div><strong>${escapeSchedulerHtml(subject.name)}</strong><div class="muted">${escapeSchedulerHtml(subject.assessment_type || "Assessment")} · ${escapeSchedulerHtml(dueLabel(subject.deadline))}</div></div><span class="priority-pill">Priority ${escapeSchedulerHtml(subject.priority)}</span></div>`).join("") : '<p class="muted">No upcoming deadlines. Add a subject to get started.</p>'}</section>
+          </div>
+        `;
+      } catch (err) {
+        box.innerHTML = `<p class="error-text">Couldn’t load the overview: ${escapeSchedulerHtml(err.message)}</p>`;
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function loadProfileAndSubjects() {
+      const p = await apiJson("/api/scheduler/profile");
+      document.getElementById("profSess").value = p.preferred_session_minutes;
+      document.getElementById("profBreak").value = p.break_minutes;
+      document.getElementById("profWkday").value = p.weekday_daily_hours;
+      document.getElementById("profWkend").value = p.weekend_daily_hours;
+      renderAvailabilityEditor(p.weekly_availability || {});
+      const subjects = await apiJson("/api/scheduler/subjects");
+      document.getElementById("subjectsList").innerHTML = subjects.map(s =>
+        `<div class="list-item"><span><strong>${escapeSchedulerHtml(s.name)}</strong> (${escapeSchedulerHtml(s.assessment_type)}) — ${escapeSchedulerHtml(s.deadline)} | P${escapeSchedulerHtml(s.priority)} D${escapeSchedulerHtml(s.difficulty)} C${escapeSchedulerHtml(s.confidence)}</span><button class="danger" onclick="delSubject('${escapeSchedulerHtml(s.id)}')">Delete</button></div>`
+      ).join("") || "<p class='muted'>No subjects yet.</p>";
+      document.getElementById("taskSubject").innerHTML = '<option value="">No assessment</option>' + subjects.map((s) =>
+        `<option value="${escapeSchedulerHtml(s.id)}">${escapeSchedulerHtml(s.name)} (${escapeSchedulerHtml(s.assessment_type)})</option>`
+      ).join("");
+    }
+
+    async function saveProfile() {
+      let weeklyAvailability;
+      try { weeklyAvailability = readWeeklyAvailability(); }
+      catch (error) { showActionError(error, "preferencesMessage"); return; }
+      await apiJson("/api/scheduler/profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          preferred_session_minutes: Number(document.getElementById("profSess").value),
+          break_minutes: Number(document.getElementById("profBreak").value),
+          weekday_daily_hours: Number(document.getElementById("profWkday").value),
+          weekend_daily_hours: Number(document.getElementById("profWkend").value),
+          weekly_availability: weeklyAvailability,
+        }),
+      });
+      showActionError(new Error("Study preferences saved."), "preferencesMessage");
+      await loadOverview();
+    }
+
+    async function addSubject() {
+      await apiJson("/api/scheduler/subjects", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("subjName").value,
+          assessment_type: document.getElementById("subjType").value,
+          deadline: document.getElementById("subjDeadline").value,
+          priority: Number(document.getElementById("subjPrio").value),
+          difficulty: Number(document.getElementById("subjDiff").value),
+          confidence: Number(document.getElementById("subjConf").value),
+        }),
+      });
+      loadProfileAndSubjects();
+    }
+
+    async function delSubject(id) {
+      await apiJson(`/api/scheduler/subjects/${id}`, { method: "DELETE" });
+      await Promise.all([loadProfileAndSubjects(), loadTasks(), loadSchedule(), loadOverview()]);
+    }
+    async function loadSchedule() {
+      const sessions = await apiJson("/api/scheduler/schedule");
+      document.getElementById("scheduleList").innerHTML = sessions.map(s =>
+        `<div class="list-item"><span><code>${s.session_date} ${s.start_time}-${s.end_time}</code> <strong>${s.title}</strong> [${s.status}]</span><span class="row"><button class="secondary" onclick="setSess('${s.id}','completed')">Complete</button><button class="secondary" onclick="setSess('${s.id}','missed')">Missed</button></span></div>`
+      ).join("") || "<p class='muted'>No sessions scheduled.</p>";
+    }
+
+    async function generateSchedule() {
+      const button = document.getElementById("generateScheduleButton");
+      button.disabled = true;
+      try {
+        const res = await apiJson("/api/scheduler/schedule/generate", { method: "POST" });
+        const box = document.getElementById("scheduleMessage");
+        box.style.display = "block";
+        box.textContent = res.applied
+          ? `Schedule generated with ${res.sessions?.length || 0} session(s).`
+          : `Schedule was not saved because validation failed.\n${(res.validation_errors || []).join("\n")}`;
+        await Promise.all([loadSchedule(), loadTasks(), loadOverview()]);
+      } catch (error) { showActionError(error, "scheduleMessage"); }
+      finally { button.disabled = false; }
+    }
+
+    async function setSess(id, status) {
+      await apiJson(`/api/scheduler/sessions/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+      loadSchedule();
+    }
+
+    async function loadTasks() {
+      const tasks = await apiJson("/api/scheduler/tasks");
+      document.getElementById("tasksList").innerHTML = tasks.map(t =>
+        `<div class="card"><div class="row" style="justify-content:space-between;"><strong>${escapeSchedulerHtml(t.title)} (${escapeSchedulerHtml(t.progress_pct)}% — ${escapeSchedulerHtml(t.status)})</strong><button class="danger" onclick="delTask('${escapeSchedulerHtml(t.id)}')">Delete</button></div>${(t.subtasks || []).map(sub =>
+          `<div><label><input type="checkbox" style="width:auto;" ${sub.completed ? "checked" : ""} onchange="toggleSub('${escapeSchedulerHtml(sub.id)}', this.checked)" /> ${escapeSchedulerHtml(sub.description)} (${escapeSchedulerHtml(sub.estimated_minutes)}m, ${escapeSchedulerHtml(sub.weight_pct)}%)</label></div>`
+        ).join("")}</div>`
+      ).join("") || "<p class='muted'>No tasks yet.</p>";
+    }
+
+    async function createTask() {
+      const title = document.getElementById("taskTitle").value.trim();
+      const deadline = document.getElementById("taskDeadline").value;
+      if (!title || !deadline) return showActionError(new Error("Enter a task title and deadline."), "tasksList");
+      const button = document.getElementById("createTaskButton");
+      button.disabled = true;
+      try {
+        await apiJson("/api/scheduler/tasks", {
+          method: "POST",
+          body: JSON.stringify({
+            title,
+            subject_id: document.getElementById("taskSubject").value || null,
+            deadline,
+            estimated_minutes: Number(document.getElementById("taskMins").value),
+            subtasks: document.getElementById("taskSubs").value.split("\n"),
+          }),
+        });
+        document.getElementById("taskTitle").value = "";
+        await Promise.all([loadTasks(), loadOverview()]);
+      } catch (error) { showActionError(error, "tasksList"); }
+      finally { button.disabled = false; }
+    }
+
+    async function delTask(id) {
+      await apiJson(`/api/scheduler/tasks/${id}`, { method: "DELETE" });
+      await Promise.all([loadTasks(), loadSchedule(), loadOverview()]);
+    }
+
+    async function toggleSub(id, completed) {
+      await apiJson(`/api/scheduler/subtasks/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ completed }),
+      });
+      loadTasks();
+      loadOverview();
+    }
+    window.addEventListener("unhandledrejection", (event) => {
+      showActionError(event.reason, document.querySelector(".tab-panel.active")?.querySelector(".result-box")?.id);
+      event.preventDefault();
+    });
+    loadOverview();
+    loadProfileAndSubjects();
+    loadSchedule();
+    loadTasks();
+  </script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniPilot — Modules Hub</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <nav id="main-nav"></nav>
+    <header class="hero">
+      <h1>Command Center</h1>
+      <p class="hero-caption">Plan your week, track your progress, and get study help.</p>
+    </header>
+    <div class="hubline"><h2>Study modules</h2><span></span><b>04</b></div>
+    <div class="modules">
+      <a href="gpa.html"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 27V16h5v11zM14 27V10h5v17zM24 27V4h5v23z"/></svg><strong>GPA Predictor</strong>Estimate your GPA from your academic data.</a>
+      <a href="wellbeing.html"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 28C-10 12 9 -3 16 9C23 -3 42 12 16 28ZM4 16h8l3 -5 3 10 3 -5h7"/></svg><strong>Well-Being &amp; Stress</strong>Check your stress level and see your score.</a>
+      <a href="rag.html"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 5h9l4 3 4 -3h9v21h-9l-4 2-4 -2H3zM16 8v20M6 11h6M20 11h6M6 16h6M20 16h6"/></svg><strong>University RAG</strong>Ask about campus policies and find sources.</a>
+      <a href="scheduler.html"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 7h24v22H4zM4 13h24M10 3v7M22 3v7M10 20l4 4 8 -8"/></svg><strong>AI Study Scheduler</strong>Plan study sessions and track your tasks.</a>
+    </div>
+    <details class="health"><summary>Service status</summary>
+      <button id="checkBtn" onclick="checkHealth()">Refresh status</button>
+      <div id="healthBox" class="result-box" aria-live="polite"></div>
+    </details>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    renderNav("index.html");
+    async function checkHealth() {
+      const box = document.getElementById("healthBox");
+      box.textContent = "Checking services...";
+      try {
+        const [health, ml, rag, scheduler] = await Promise.all([
+          apiJson("/api/health"), apiJson("/api/ml/status"),
+          apiJson("/api/rag/status"), apiJson("/api/scheduler/status"),
+        ]);
+        const state = (loaded) => loaded ? "ready" : "loads on first use";
+        box.textContent = [
+          `Backend: ${health.status}`,
+          `GPA & well-being models: ${state(ml.loaded)}${ml.load_time_ms ? ` (${ml.load_time_ms} ms)` : ""}`,
+          `University RAG: ${state(rag.loaded)}${rag.load_time_ms ? ` (${rag.load_time_ms} ms)` : ""}`,
+          `Study scheduler: ${state(scheduler.loaded)}${scheduler.load_time_ms ? ` (${scheduler.load_time_ms} ms)` : ""}`,
+        ].join("\n");
+      } catch (err) {
+        box.textContent = "Backend unreachable: " + err.message;
+      }
+    }
+    checkHealth();
+  </script>
+</body>
+</html>

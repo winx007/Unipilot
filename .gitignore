@@ -1,0 +1,52 @@
+# Local environment and credentials
+.env
+**/.env
+!.env.example
+**/.env.*
+!**/.env.example
+
+# Python environments, bytecode, and test/build caches
+.venv/
+**/.venv/
+venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Local databases, uploaded files, generated summaries, and vectors
+ai_study_scheduler/data/
+university rag/pafiast_vector_db/
+university rag/rag/logs/
+university rag/rag/.cache/
+main_Backend/*.sqlite
+main_Backend/*.db
+main_Backend/_*
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# Large legacy local model weights and provider-side model caches
+model_trainings/**/*.pkl
+model_trainings/**/*.joblib
+main_Backend/remote_models/*.json
+
+# University corpus files may contain copyrighted or personal records
+university rag/pafiast_documents/**
+!university rag/pafiast_documents/README.md
+
+# Machine-specific and temporary files
+.vscode/
+**/.vscode/
+run.txt
+~$*
+*.tmp
+*.bak
+
+# Source PDFs are not runtime assets and may be copyrighted
+model_trainings/**/*.pdf
